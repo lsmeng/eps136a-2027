@@ -1,0 +1,54 @@
+[
+  {
+    "name": "oz8",
+    "shape": [
+      1350,
+      96
+    ],
+    "dt_s": 0.004,
+    "original_unit": "unspecified",
+    "axis_unit": "trace index (raw offsets absent)",
+    "dx_m": null,
+    "sha256_su": "01e4acecc929739c200efa24f7514d02365be6dca714355b3e3fc646ef443e49",
+    "endian": ">"
+  },
+  {
+    "name": "oz14",
+    "shape": [
+      1575,
+      48
+    ],
+    "dt_s": 0.004,
+    "original_unit": "unspecified",
+    "axis_unit": "trace index (raw offsets absent)",
+    "dx_m": null,
+    "sha256_su": "e74058cd0a7712ddd84b24bd738953ab19ad19c81d42ea62dca5ade6f765016b",
+    "endian": ">"
+  },
+  {
+    "name": "oz8w",
+    "shape": [
+      750,
+      71
+    ],
+    "dt_s": 0.004,
+    "original_unit": "m",
+    "axis_unit": "m (reconstructed from legacy script, NOT headers)",
+    "dx_m": 25.0,
+    "sha256_su": "4046fceaa93423b3c9cd6509e72cf6fc65fe9f6a6de293cee1e162103d4ab049",
+    "endian": ">"
+  },
+  {
+    "name": "oz14h4",
+    "shape": [
+      1000,
+      48
+    ],
+    "dt_s": 0.004,
+    "original_unit": "ft",
+    "axis_unit": "m",
+    "dx_m": 67.05600000000004,
+    "sha256_su": "6e5263c46e426750cc6618bbd097b36ff83b6a0dcdf5ebd53bd817cc9a895043",
+    "endian": ">"
+  }
+]
