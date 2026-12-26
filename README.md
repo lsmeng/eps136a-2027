@@ -4,14 +4,14 @@ Each lab has two notebooks. Open both in Google Colab (File > Save a copy in Dri
 
 | Lab | Topic | When | Open |
 |---|---|---|---|
-| L1 | Signals, sampling and spectra | weeks 1-2 | `L1_signals/L1_signals.ipynb`, `L1_signals/L1_colleague_script.ipynb` |
-| L2 | Seismic refraction | week 3 | `L2_refraction/L2_refraction.ipynb`, `L2_refraction/L2_colleague_script.ipynb` |
-| L3 | Reflection geometry and gathers | week 4 | `L3_reflection/L3_reflection.ipynb`, `L3_reflection/L3_colleague_script.ipynb` |
-| L4 | Seismic processing: gain, filters, NMO, stack | week 5 | `L4_processing/L4_processing.ipynb`, `L4_processing/L4_colleague_script.ipynb` |
-| L5 | Migration | week 6 | `L5_migration/L5_migration.ipynb`, `L5_migration/L5_colleague_script.ipynb` |
-| L6 | Gravity | weeks 7-8 | `L6_gravity/L6_gravity.ipynb`, `L6_gravity/L6_colleague_script.ipynb` |
-| L7 | Magnetics | week 9 | `L7_magnetics/L7_magnetics.ipynb`, `L7_magnetics/L7_colleague_script.ipynb` |
-| L8 | Resistivity (bonus) | bonus | `L8_resistivity/L8_resistivity.ipynb`, `L8_resistivity/L8_colleague_script.ipynb` |
+| L1 | Signals, sampling and spectra | weeks 1-2 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L1_signals/L1_signals.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L1_signals/L1_colleague_script.ipynb) |
+| L2 | Seismic refraction | week 3 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L2_refraction/L2_refraction.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L2_refraction/L2_colleague_script.ipynb) |
+| L3 | Reflection geometry and gathers | week 4 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L3_reflection/L3_reflection.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L3_reflection/L3_colleague_script.ipynb) |
+| L4 | Seismic processing: gain, filters, NMO, stack | week 5 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L4_processing/L4_processing.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L4_processing/L4_colleague_script.ipynb) |
+| L5 | Migration | week 6 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L5_migration/L5_migration.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L5_migration/L5_colleague_script.ipynb) |
+| L6 | Gravity | weeks 7-8 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L6_gravity/L6_gravity.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L6_gravity/L6_colleague_script.ipynb) |
+| L7 | Magnetics | week 9 | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L7_magnetics/L7_magnetics.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L7_magnetics/L7_colleague_script.ipynb) |
+| L8 | Resistivity (bonus) | bonus | [main notebook](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L8_resistivity/L8_resistivity.ipynb) · [colleague script](https://colab.research.google.com/github/lsmeng/eps136a-2027/blob/main/L8_resistivity/L8_colleague_script.ipynb) |
 
 ## How every lab works
 - **A Predict (15%)**: write down what you expect before running anything.

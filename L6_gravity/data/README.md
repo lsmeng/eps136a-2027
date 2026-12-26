@@ -7,4 +7,4 @@ Building assumptions from the same instructions: floor spacing 3.7 m; five cross
 
 Per-UID profile is generated locally by lab136a.py with a SHA-256 seed. A fixed-radius sphere is evaluated at each actual station elevation; signed planar free-air/terrain background and independent 0.0005 mGal Gaussian noise are added. The datum background and center x=0 are known. No real field-survey interpretation is claimed. UID is never transmitted.
 
-Source course files remain read-only. No external download is needed in local mode. The instructor must replace DATA_BASE_URL and the demonstration video placeholder before Colab distribution.
+Source course files remain read-only. No external download is needed in local mode.
