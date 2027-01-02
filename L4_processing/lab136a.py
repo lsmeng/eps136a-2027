@@ -1,165 +1,159 @@
-"""EPSS 136A L4 support. Arrays are (time, trace); SI units unless stated.
-No processing solutions or instructor answer API are distributed here.
+"""EPSS 136A Lab 4 support file: data, plots and the long loops.
+
+Gathers are arrays [time sample, trace]. Units: seconds, meters, m/s, Hz, cycles/m.
+The short physics functions are yours to write in the notebook.
 """
 from pathlib import Path
 import hashlib
-import struct
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 
 
-def read_su(path, endian=None):
-    """Read fixed-length SU traces (240-byte header, IEEE float32 samples).
-
-    Return (data[nt,nx], meta). dt is seconds; offset is the raw integer
-    header value: SU does not encode the distance unit in this field.
-    Set endian to '<' or '>' to resolve genuinely ambiguous files. Reject
-    truncated files, varying ns/dt/delrt, and implausible sample intervals.
-    Supports trace delay delrt (milliseconds), not SEG-Y reel headers.
-    """
-    raw = Path(path).read_bytes()
-    candidates = []
-    for order in ([endian] if endian else ['<', '>']):
-        if order not in ('<', '>'):
-            raise ValueError("endian must be '<' or '>'")
-        traces, offsets, delays, pos, reference = [], [], [], 0, None
-        while pos + 240 <= len(raw):
-            ns, us = struct.unpack_from(order + 'HH', raw, pos + 114)
-            delay = struct.unpack_from(order + 'h', raw, pos + 108)[0]
-            if not (1 <= ns <= 32768 and 1 <= us <= 32000):
-                break
-            if reference is None:
-                reference = (ns, us, delay)
-            if reference != (ns, us, delay) or pos + 240 + 4*ns > len(raw):
-                break
-            offsets.append(struct.unpack_from(order + 'i', raw, pos + 36)[0])
-            delays.append(delay)
-            traces.append(np.frombuffer(raw, dtype=order+'f4', count=ns, offset=pos+240).astype('float32'))
-            pos += 240 + 4*ns
-        if traces and pos == len(raw):
-            ns, us, delay = reference
-            data = np.column_stack(traces)
-            candidates.append((data, dict(ns=ns, dt=us*1e-6,
-                offset=np.array(offsets, dtype=float), t_start=delay*1e-3,
-                endian=order, offset_unit='header units (verify provenance)')))
-    if len(candidates) != 1:
-        raise ValueError('Invalid, truncated, variable-header, or ambiguous SU file; specify endian if needed.')
-    return candidates[0]
+# ---------------------------------------------------------------- data
+def _packet(tau, frequency):
+    q = (np.pi*frequency*tau)**2
+    return (1-2*q)*np.exp(-q)
 
 
 def make_cmp(student_id):
-    """Deterministic teaching CMP, not a full layered-earth wave simulation.
+    """Your own common-midpoint gather, made from your UID.
 
-    Hyperbolic moveout uses RMS/stacking velocities (small-offset horizontal
-    layer approximation). Metadata supplies acquisition/QC information only.
-    UID is hashed locally, never sent to a server. Use a consistent UID string.
+    Flat layers, one hyperbola per reflection, 25 Hz wavelet, slow ground roll,
+    random noise, one dead trace and one very noisy trace.
     """
     uid = str(student_id).strip()
     if not uid:
-        raise ValueError('Enter a nonempty UID string.')
-    rng = np.random.default_rng(int.from_bytes(hashlib.sha256(uid.encode()).digest()[:8], 'little'))
-    n = int(rng.integers(3, 6))
-    t0 = np.linspace(.48, 1.85, n) + rng.uniform(-.035, .035, n)
-    vrms = np.linspace(1750., 3000., n) + rng.uniform(-90., 90., n)
-    amplitudes = rng.uniform(.8, 1.15, n) * (-1.)**np.arange(n)
-    dt, nt, nx = .004, 701, 48
-    offsets = np.arange(nx)*25.
-    time = np.arange(nt)*dt
-    data = np.zeros((nt, nx))
-    for a, t, v in zip(amplitudes, t0, vrms):
-        tau = time[:, None] - np.sqrt(t*t + (offsets[None, :]/v)**2)
-        q = (np.pi*25.*tau)**2
-        data += a*(1-2*q)*np.exp(-q)
-    tau = time[:, None] - (.10 + offsets[None, :]/520.)
-    q = (np.pi*9.*tau)**2
-    data += .65*(1-2*q)*np.exp(-q)
-    data += rng.normal(0., .07, data.shape)
+        raise ValueError('Enter your UID in the first cell.')
+    rng = np.random.default_rng(int.from_bytes(hashlib.sha256(('L4-'+uid).encode()).digest()[:8], 'little'))
+    n = int(rng.integers(3, 5))
+    step = rng.uniform(.34, .50, n)
+    step[0] = rng.uniform(.50, .62)
+    t0 = np.round(np.cumsum(step)/.004)*.004
+    layer = [rng.uniform(1750, 1950)]
+    for _ in range(n-1):
+        layer.append(layer[-1]+rng.uniform(300, 600))
+    layer = np.round(np.array(layer)/10)*10
+    rms = np.sqrt(np.cumsum(layer**2*np.diff(np.r_[0, t0]))/t0)
+    size = rng.uniform(.85, 1.15, n)*(-1.)**np.arange(n)
+    dt, nt, nx = .004, 801, 48
+    x = 50.*np.arange(1, nx+1)
+    t = np.arange(nt)*dt
+    data = rng.normal(0., .15, (nt, nx))
+    for a, t_up, v in zip(size, t0, rms):
+        data += a*_packet(t[:, None]-np.sqrt(t_up**2+(x[None, :]/v)**2), 25.)
+    data += .8*_packet(t[:, None]-(.10+x[None, :]/620.), 7.)
     dead, noisy = [int(i) for i in rng.choice(np.arange(4, nx-4), 2, replace=False)]
     data[:, dead] = 0
-    data[:, noisy] += rng.normal(0., 1.2, nt)
-    return data.astype('float32'), dict(dt=dt, offsets_m=offsets, time_s=time,
-        dx_m=25., dead_trace=dead, noisy_trace=noisy,
-        model='horizontal-reflector hyperbolas; RMS velocity; 25 Hz Ricker wavelet')
+    data[:, noisy] += rng.normal(0., 2., nt)
+    return data, t, x
 
 
+def colleague_gather():
+    """Test gather for Step 8: three reflections, all with the same strength 1.0."""
+    t, x = np.arange(701)*.004, 50.*np.arange(1, 49)
+    t0, v = np.array([.5, 1., 1.6]), np.array([1800., 2100., 2500.])
+    data = sum(_packet(t[:, None]-np.sqrt(a*a+(x[None, :]/b)**2), 25.) for a, b in zip(t0, v))
+    return data, t, x, t0, v
+
+
+# ---------------------------------------------------------------- tools
 def check(name, test, hint):
-    """Catch unfinished work so unrelated exercises can still run."""
+    """Run one small test. Unfinished work prints a hint and never stops the notebook."""
     try:
         test()
     except Exception as exc:
-        print(f'FAIL — {name}: {type(exc).__name__}: {exc}\nHint: {hint}')
+        unfinished = 'ellipsis' in str(exc).lower()
+        reason = 'not done yet, a ... is still there' if unfinished else exc
+        print(f'FAIL: {name}: {reason}\nHint: {hint}')
         return False
-    print(f'PASS — {name}')
+    print(f'PASS: {name}')
     return True
 
 
-def gather(ax, data, time, offsets, title, clip=None):
+def bandpass(data, dt, corners):
+    """Multiply each trace's spectrum by a trapezoid: 0 at f1, 1 from f2 to f3, 0 at f4 (Hz)."""
+    f1, f2, f3, f4 = [float(c) for c in corners]
+    if not 0 <= f1 < f2 < f3 < f4 <= .5/dt:
+        raise ValueError(f'Use 0 <= f1 < f2 < f3 < f4 <= {.5/dt:g} Hz')
+    f = np.fft.rfftfreq(len(data), dt)
+    response = np.interp(f, [f1, f2, f3, f4], [0, 1, 1, 0], left=0, right=0)
+    return np.fft.irfft(np.fft.rfft(data, axis=0)*response[:, None], n=len(data), axis=0)
+
+
+def fk_transform(data, dt, dx):
+    """Fourier transform over time and distance. f in Hz, k in cycles/m."""
+    f = np.fft.fftshift(np.fft.fftfreq(data.shape[0], dt))
+    k = np.fft.fftshift(np.fft.fftfreq(data.shape[1], dx))
+    return np.fft.fftshift(np.fft.fft2(data)), f, k
+
+
+def fk_filter(data, dt, dx, mask_function, cutoff):
+    """Transform, multiply by mask_function(f, k, cutoff), transform back."""
+    spectrum, f, k = fk_transform(data, dt, dx)
+    keep = mask_function(f[:, None], k[None, :], cutoff)
+    return np.fft.ifft2(np.fft.ifftshift(spectrum*keep)).real
+
+
+def moving_rms(data, samples=51):
+    """Average size of a gather (all traces) in a moving 0.2 s window."""
+    power = np.mean(np.asarray(data, float)**2, axis=1)
+    return np.sqrt(np.convolve(np.pad(power, samples//2, mode='edge'), np.ones(samples)/samples, mode='valid'))
+
+
+def velocity_spectrum(data, t, x, velocities, nmo, semblance, half_window=3):
+    """Semblance for every second time sample and every trial velocity.
+
+    Calls YOUR nmo and semblance. Muted traces are left out of each window.
+    """
+    rows = np.arange(half_window, len(t)-half_window, 2)
+    S = np.zeros((len(rows), len(velocities)))
+    for j, v in enumerate(velocities):
+        corrected = nmo(data, t, x, v)
+        for i, r in enumerate(rows):
+            window = corrected[r-half_window:r+half_window+1]
+            window = window[:, np.isfinite(window).all(axis=0)]
+            if window.shape[1] >= 8:
+                S[i, j] = semblance(window)
+    return S, t[rows]
+
+
+# ---------------------------------------------------------------- plots
+def gather(ax, data, t, x, title, clip=None, ylim=None):
+    """Gray-scale gather, time downward."""
+    data = np.nan_to_num(data)
     clip = clip or max(float(np.percentile(np.abs(data), 98)), 1e-9)
-    if len(offsets) > 2 and not np.allclose(np.diff(offsets), np.diff(offsets)[0]):
-        # QC can remove columns; preserve the true nonuniform trace positions.
-        ax.pcolormesh(offsets, time, data, shading='nearest', cmap='gray',
-                      vmin=-clip, vmax=clip, rasterized=True)
-        ax.set_ylim(time[-1], time[0])
-    else:
-        ax.imshow(data, cmap='gray', aspect='auto', vmin=-clip, vmax=clip,
-                  extent=[offsets[0], offsets[-1], time[-1], time[0]])
-    ax.set(xlabel='Full offset (m)', ylabel='Two-way time (s)', title=title)
+    if np.allclose(np.diff(x), x[1]-x[0]):
+        ax.imshow(data, cmap='gray', aspect='auto', vmin=-clip, vmax=clip, extent=[x[0], x[-1], t[-1], t[0]])
+    else:  # traces were removed: keep the others at their true offsets
+        ax.pcolormesh(x, t, data, shading='nearest', cmap='gray', vmin=-clip, vmax=clip, rasterized=True)
+    ax.set(xlabel='Offset x (m)', ylabel='Two-way time (s)', title=title, ylim=ylim or (t[-1], t[0]))
 
 
-def finish_figure(fig, name):
-    """Show figure; optionally save PNGs when instructor sets FIG_DIR."""
-    import os
-    folder = os.environ.get('L4_FIG_DIR')
+def fk_panel(ax, data, dt, dx, lines=(), title='f-k amplitude (dB)'):
+    """Amplitude in the f-k plane with lines of constant speed |f/k|."""
+    spectrum, f, k = fk_transform(data, dt, dx)
+    a = abs(spectrum[f >= 0])
+    ax.pcolormesh(k, f[f >= 0], 20*np.log10(a/a.max()+1e-5), shading='nearest', cmap='gray_r', vmin=-35, vmax=0)
+    for speed, style in lines:
+        ax.plot(k, speed*abs(k), style, color='#1f5f8b', lw=1.6, label=f'{speed:g} m/s')
+    ax.set(xlabel='Wavenumber k (cycles/m)', ylabel='Frequency f (Hz)', ylim=(0, 50), xlim=(-.02, .02), title=title)
+    ax.set_xticks([-.02, -.01, 0, .01, .02])
+    ax.grid(color='.75', lw=.5)
+    if lines:
+        ax.legend(loc='upper right', fontsize=8)
+
+
+shown = []            # names of the figures drawn so far; the last cell prints them
+
+
+def finish(fig, name):
+    """Show the figure (and save it if the folder name LAB_FIG_DIR is set)."""
     fig.tight_layout()
+    shown.append(name)
+    folder = os.environ.get('LAB_FIG_DIR')
     if folder:
         Path(folder).mkdir(parents=True, exist_ok=True)
-        fig.savefig(Path(folder)/(name+'.png'), dpi=150, bbox_inches='tight')
+        fig.savefig(Path(folder)/(name+'.png'), dpi=130, bbox_inches='tight')
     plt.show()
-
-
-def make_fan_demo():
-    """Fixed shot with band-limited, spatially unaliased 500 m/s surface waves.
-
-    Components are supplied for instructor validation; no processing is applied.
-    dx=5 m gives spatial Nyquist 0.1 cycles/m; surface-wave band ends at 18 Hz.
-    """
-    dt, dx = .004, 5.
-    time, offsets = np.arange(601)*dt, np.arange(161)*dx
-    def packet(delay, frequency):
-        tau = time[:, None]-delay[None, :]
-        q = (np.pi*frequency*tau)**2
-        return (1-2*q)*np.exp(-q)
-    ground = 1.6*packet(.18+offsets/500., 8.)
-    ground += 1.2*packet(.18+(offsets[-1]-offsets)/500., 8.)
-    # Explicit temporal band limit guarantees the slow waves are unaliased.
-    f = np.fft.rfftfreq(len(time), dt)
-    G = np.fft.rfft(ground, axis=0)
-    G[f > 18.] = 0
-    ground = np.fft.irfft(G, n=len(time), axis=0)
-    reflections = packet(np.sqrt(.65**2+(offsets/2200.)**2), 25.)
-    reflections -= .8*packet(np.sqrt(1.65**2+(offsets/2700.)**2), 25.)
-    return ground+reflections, dict(time_s=time, offsets_m=offsets, dt=dt,
-        dx_m=dx, ground_roll=ground, reflections=reflections,
-        ground_speed_m_s=500., ground_max_hz=18.)
-
-
-def fan_figure(before, after, time, offsets, spectrum, f, k, cutoff, title):
-    """Common-clip gathers and positive-frequency f-k view with cone edges."""
-    fig, ax = plt.subplots(1, 4, figsize=(16, 4.8))
-    clip = np.percentile(abs(before), 98)
-    for a, data, label in zip(ax[:3], [before, after, before-after],
-                              ['Before fan (raw)', 'Output', 'Removed = before − output']):
-        gather(a, data, time, offsets, label, clip)
-    positive = f >= 0
-    amplitude = abs(spectrum[positive])
-    db = 20*np.log10(np.maximum(amplitude/max(amplitude.max(), 1e-30), 1e-4))
-    ax[3].pcolormesh(k, f[positive], db, shading='nearest', cmap='gray', vmin=-60, vmax=0)
-    ax[3].plot(k, cutoff*abs(k), 'k--', lw=1.4, label=f'|f| = {cutoff:g}|k|')
-    limit = min(.04, max(abs(k)))
-    ax[3].set(xlabel='k (cycles/m)', ylabel='Frequency (Hz)', ylim=(0, 60),
-              xlim=(-limit, limit), title='Input f-k amplitude (dB)')
-    ax[3].set_xticks([-limit, 0, limit])
-    ax[3].ticklabel_format(axis='x', style='plain', useOffset=False)
-    ax[3].legend(loc='upper right', fontsize=8)
-    fig.suptitle(title)
-    return fig
+    plt.close(fig)
